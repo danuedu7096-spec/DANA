@@ -1,0 +1,3261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA FINANCE - Personal Finance Tracker</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google API Client and Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://apis.google.com/js/api.js" async defer></script>
+    
+    <style>
+        :root {
+            --bg-color: #0b0d12;
+            --card-bg: rgba(18, 22, 33, 0.65);
+            --card-border: rgba(255, 255, 255, 0.07);
+            --text-color: #f1f3f9;
+            --text-muted: #8e9bb3;
+            
+            /* Neon colors */
+            --neon-blue: #00f0ff;
+            --neon-pink: #ff007f;
+            --neon-violet: #a12cff;
+            --neon-green: #39ff14;
+            --neon-yellow: #ffe600;
+            
+            /* Glow shadows */
+            --shadow-blue: 0 0 15px rgba(0, 240, 255, 0.25);
+            --shadow-pink: 0 0 15px rgba(255, 0, 127, 0.25);
+            --shadow-violet: 0 0 15px rgba(161, 44, 255, 0.25);
+            --shadow-green: 0 0 15px rgba(57, 255, 20, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-blue) var(--bg-color);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 240, 255, 0.3);
+            border-radius: 4px;
+            border: 1px solid var(--card-border);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-blue);
+            box-shadow: var(--shadow-blue);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(161, 44, 255, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 240, 255, 0.1) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(255, 0, 127, 0.03) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        /* Neon Glow Effects */
+        .neon-txt-blue {
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.6), 0 0 20px rgba(0, 240, 255, 0.3);
+            color: var(--neon-blue);
+        }
+        .neon-txt-pink {
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.6), 0 0 20px rgba(255, 0, 127, 0.3);
+            color: var(--neon-pink);
+        }
+        .neon-txt-violet {
+            text-shadow: 0 0 8px rgba(161, 44, 255, 0.6), 0 0 20px rgba(161, 44, 255, 0.3);
+            color: var(--neon-violet);
+        }
+        .neon-txt-green {
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.6), 0 0 20px rgba(57, 255, 20, 0.3);
+            color: var(--neon-green);
+        }
+
+        /* Glassmorphic Cards */
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 24px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.05),
+                transparent
+            );
+            transition: 0.5s;
+            pointer-events: none;
+        }
+        .glass-card:hover::before {
+            left: 100%;
+        }
+
+        /* Hover animations */
+        .hover-glow-blue:hover {
+            box-shadow: var(--shadow-blue);
+            border-color: rgba(0, 240, 255, 0.4);
+            transform: translateY(-2px);
+        }
+        .hover-glow-pink:hover {
+            box-shadow: var(--shadow-pink);
+            border-color: rgba(255, 0, 127, 0.4);
+            transform: translateY(-2px);
+        }
+        .hover-glow-violet:hover {
+            box-shadow: var(--shadow-violet);
+            border-color: rgba(161, 44, 255, 0.4);
+            transform: translateY(-2px);
+        }
+        .hover-glow-green:hover {
+            box-shadow: var(--shadow-green);
+            border-color: rgba(57, 255, 20, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Premium Buttons */
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-violet));
+            color: #0b0d12;
+            border: none;
+            box-shadow: var(--shadow-blue);
+        }
+        .btn-primary:hover {
+            filter: brightness(1.2);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.5), 0 0 30px rgba(161, 44, 255, 0.3);
+            transform: scale(1.02);
+        }
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+            border: 1px solid var(--card-border);
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        .btn-danger {
+            background: rgba(255, 0, 127, 0.15);
+            color: var(--neon-pink);
+            border: 1px solid rgba(255, 0, 127, 0.3);
+        }
+        .btn-danger:hover {
+            background: var(--neon-pink);
+            color: #0b0d12;
+            box-shadow: var(--shadow-pink);
+        }
+        .btn-success {
+            background: rgba(57, 255, 20, 0.15);
+            color: var(--neon-green);
+            border: 1px solid rgba(57, 255, 20, 0.3);
+        }
+        .btn-success:hover {
+            background: var(--neon-green);
+            color: #0b0d12;
+            box-shadow: var(--shadow-green);
+        }
+        .btn-icon {
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        /* Input Styles */
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .form-label {
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .form-control {
+            background: rgba(10, 12, 18, 0.8);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text-color);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+        .form-control:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        /* Auth Container & Setup */
+        .auth-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            padding: 20px;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s ease;
+        }
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-logo i {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-violet));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.4));
+        }
+        .auth-logo h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+        }
+        .auth-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--card-border);
+            margin-bottom: 24px;
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .auth-tab.active {
+            color: var(--neon-blue);
+            border-color: var(--neon-blue);
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+        }
+
+        /* Layout structure */
+        header {
+            border-bottom: 1px solid var(--card-border);
+            background: rgba(11, 13, 18, 0.85);
+            backdrop-filter: blur(14px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-icon {
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-violet));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 5px rgba(0, 240, 255, 0.5));
+        }
+        .logo-text h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        .logo-text span {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: block;
+            margin-top: -2px;
+        }
+        
+        /* Navigation Tabs */
+        nav.main-nav {
+            display: flex;
+            gap: 8px;
+        }
+        .nav-item {
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover {
+            color: var(--text-color);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .nav-item.active {
+            color: var(--neon-blue);
+            background: rgba(0, 240, 255, 0.05);
+            border-color: rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.05);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+        }
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            transition: all 0.3s;
+        }
+        .user-profile:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-violet));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0b0d12;
+            font-weight: 700;
+        }
+
+        /* Profile Dropdown Menu */
+        .profile-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 12px;
+            width: 250px;
+            background: rgba(14, 18, 27, 0.95);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none;
+            flex-direction: column;
+            z-index: 110;
+            overflow: hidden;
+            animation: slideDown 0.2s ease-out;
+            backdrop-filter: blur(10px);
+        }
+        .profile-dropdown.show {
+            display: flex;
+        }
+        .dropdown-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--card-border);
+            background: rgba(255,255,255,0.02);
+        }
+        .dropdown-username {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        .dropdown-item {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+            color: var(--text-color);
+        }
+        .dropdown-item:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--neon-blue);
+        }
+        .dropdown-item.danger:hover {
+            color: var(--neon-pink);
+            background: rgba(255, 0, 127, 0.05);
+        }
+
+        /* Main Container */
+        main.app-main {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 30px 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tab-panel {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+            flex-direction: column;
+            gap: 30px;
+        }
+        .tab-panel.active {
+            display: flex;
+        }
+
+        /* Grid Layouts for Tabs */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+        @media(min-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 350px 1fr;
+            }
+            .grid-cols-3 {
+                grid-template-columns: repeat(3, 1fr) !important;
+            }
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+        @media(min-width: 768px) {
+            .analytics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .analytics-full-width {
+                grid-column: span 2;
+            }
+        }
+
+        /* Stat Cards Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 10px;
+        }
+        .stat-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .stat-info h3 {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .stat-info .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+        }
+        .stat-icon.blue {
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.05);
+        }
+        .stat-icon.pink {
+            background: rgba(255, 0, 127, 0.15);
+            color: var(--neon-pink);
+            box-shadow: 0 0 10px rgba(255, 0, 127, 0.05);
+        }
+        .stat-icon.violet {
+            background: rgba(161, 44, 255, 0.1);
+            color: var(--neon-violet);
+            box-shadow: 0 0 10px rgba(161, 44, 255, 0.05);
+        }
+        .stat-icon.green {
+            background: rgba(57, 255, 20, 0.1);
+            color: var(--neon-green);
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.05);
+        }
+
+        /* List Management */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 450px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+        .list-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateX(4px);
+        }
+        .list-item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .list-item-title {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .list-item-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+        .list-item-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .list-item-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* Badges / Dynamic Tags */
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-income {
+            background: rgba(57, 255, 20, 0.1);
+            color: var(--neon-green);
+            border: 1px solid rgba(57, 255, 20, 0.2);
+        }
+        .badge-expense {
+            background: rgba(255, 0, 127, 0.1);
+            color: var(--neon-pink);
+            border: 1px solid rgba(255, 0, 127, 0.2);
+        }
+
+        /* Tags / Sources lists */
+        .tags-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .tag-pill {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .tag-pill:hover {
+            border-color: var(--neon-blue);
+            background: rgba(0, 240, 255, 0.03);
+        }
+        .tag-pill-delete {
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        .tag-pill-delete:hover {
+            color: var(--neon-pink);
+        }
+
+        /* Financial Goals layout */
+        .goals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 24px;
+        }
+        .goal-card {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .goal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .goal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .goal-dates {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .goal-progress-section {
+            margin-top: 8px;
+        }
+        .goal-progress-numbers {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+        .goal-progress-bar-bg {
+            background: rgba(255, 255, 255, 0.05);
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid var(--card-border);
+        }
+        .goal-progress-bar-fill {
+            background: linear-gradient(90deg, var(--neon-violet), var(--neon-blue));
+            height: 100%;
+            border-radius: 5px;
+            width: 0%;
+            transition: width 0.6s ease;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+        }
+        .goal-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.85rem;
+        }
+        .goal-metric-label {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .goal-metric-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        .goal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        /* Modals & Dialogs */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(7, 9, 13, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.2s ease-out;
+            overflow-y: auto;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 500px;
+            padding: 28px;
+            position: relative;
+            animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .modal-close:hover {
+            color: var(--neon-pink);
+        }
+
+        /* Footer styling with Neon */
+        footer {
+            margin-top: auto;
+            border-top: 1px solid var(--card-border);
+            padding: 24px;
+            text-align: center;
+            background: rgba(11, 13, 18, 0.9);
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .footer-rights {
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-top: 6px;
+            display: block;
+        }
+
+        /* Toast Notifications Styles (New Premium Alert Engine) */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .toast {
+            background: rgba(15, 18, 27, 0.9);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 10px;
+            padding: 16px 24px;
+            color: var(--text-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 300px;
+            max-width: 400px;
+            transform: translateX(120%);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: auto;
+        }
+        .toast.show {
+            transform: translateX(0);
+        }
+        .toast-icon {
+            font-size: 1.3rem;
+        }
+        .toast-success {
+            border-color: rgba(57, 255, 20, 0.3);
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.15);
+        }
+        .toast-success .toast-icon {
+            color: var(--neon-green);
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+        }
+        .toast-error {
+            border-color: rgba(255, 0, 127, 0.3);
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.15);
+        }
+        .toast-error .toast-icon {
+            color: var(--neon-pink);
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.5);
+        }
+        .toast-info {
+            border-color: rgba(0, 240, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.15);
+        }
+        .toast-info .toast-icon {
+            color: var(--neon-blue);
+            text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+        }
+
+        /* Keyframes */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes scaleUp {
+            from { transform: scale(0.92); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Responsive Mobile Layout adjustments */
+        @media(max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 16px;
+                padding: 12px;
+            }
+            nav.main-nav {
+                width: 100%;
+                justify-content: space-around;
+            }
+            .nav-item {
+                padding: 8px 12px;
+                font-size: 0.85rem;
+                flex-direction: column;
+                gap: 4px;
+            }
+            .nav-item i {
+                font-size: 1.1rem;
+            }
+            .form-row {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .user-menu {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+        
+        /* Empty states */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state i {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+        .empty-state p {
+            font-size: 0.95rem;
+        }
+
+        /* Charts styling adjustments */
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* ── LIVE VIEWER BADGE ── */
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(0, 240, 255, 0.07);
+            border: 1px solid rgba(0, 240, 255, 0.25);
+            border-radius: 50px;
+            padding: 5px 14px 5px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            color: var(--neon-blue);
+            backdrop-filter: blur(10px);
+            white-space: nowrap;
+            cursor: default;
+            transition: box-shadow 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .live-badge::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(0,240,255,0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .live-badge:hover {
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.3);
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: 0 0 6px rgba(57, 255, 20, 0.8);
+            animation: livePulse 1.6s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+        @keyframes livePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 5px rgba(57,255,20,0.8); }
+            50%        { transform: scale(1.4); box-shadow: 0 0 12px rgba(57,255,20,1); }
+        }
+        @keyframes countPop {
+            0%   { transform: scale(1); }
+            40%  { transform: scale(1.35); }
+            70%  { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        .count-pop { animation: countPop 0.45s ease forwards; }
+    </style>
+</head>
+<body>
+
+    <!-- AUTHENTICATION LANDING SCREEN -->
+    <div id="authScreen" class="auth-container">
+        <div class="glass-card auth-card hover-glow-blue">
+            <div class="auth-logo">
+                <i class="fa-solid fa-coins"></i>
+                <h1 class="neon-txt-blue" id="authLogoTitle">AURA FINANCE</h1>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;" id="authStatusText">Premium Personal Wealth Orchestrator</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <div id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">LOGIN</div>
+                <div id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">REGISTER</div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="loginUser" class="form-control" placeholder="Enter username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="loginPass" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                    <i class="fa-solid fa-sign-in-alt"></i> Login to Vault
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" onsubmit="handleRegister(event)" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Create Username</label>
+                    <input type="text" id="regUser" class="form-control" placeholder="Choose a username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="regPass" class="form-control" placeholder="••••••••" required autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <input type="password" id="regPassConfirm" class="form-control" placeholder="••••••••" required autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">
+                    <i class="fa-solid fa-user-plus"></i> Initialize Account
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- APP WRAPPER (HIDDEN UNTIL AUTHENTICATED) -->
+    <div id="appContainer" style="display: none; flex-direction: column; min-height: 100vh;">
+        
+        <!-- HEADER -->
+        <header>
+            <div class="header-content">
+                <div class="logo-section">
+                    <i class="fa-solid fa-chart-line logo-icon"></i>
+                    <div class="logo-text">
+                        <h2 class="neon-txt-blue">AURA FINANCE</h2>
+                        <span>Developed by Danuka Lakshan Athapaththu</span>
+                    </div>
+                </div>
+
+                <!-- LIVE VIEWER COUNT BADGE -->
+                <div class="live-badge" id="liveViewerBadge" title="Real-time active visitors">
+                    <span class="live-dot"></span>
+                    <span id="liveViewerCount">1</span>
+                    <span id="liveViewerLabel">viewing</span>
+                </div>
+
+                <!-- NAVIGATION -->
+                <nav class="main-nav">
+                    <div class="nav-item active" onclick="switchTab(1)" id="nav-tab-1">
+                        <i class="fa-solid fa-wallet"></i>
+                        <span>Income</span>
+                    </div>
+                    <div class="nav-item" onclick="switchTab(2)" id="nav-tab-2">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>Expenses</span>
+                    </div>
+                    <div class="nav-item" onclick="switchTab(3)" id="nav-tab-3">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Analytics</span>
+                    </div>
+                    <div class="nav-item" onclick="switchTab(4)" id="nav-tab-4">
+                        <i class="fa-solid fa-bullseye"></i>
+                        <span>Goals</span>
+                    </div>
+                </nav>
+
+                <!-- USER BUTTON & DROP-DOWN -->
+                <div class="user-menu">
+                    <div class="user-profile" onclick="toggleProfileDropdown(event)">
+                        <div class="user-avatar" id="userInitial">U</div>
+                        <span id="displayUsername" style="font-weight: 600;">Username</span>
+                        <i class="fa-solid fa-chevron-down" style="font-size: 0.8rem; color: var(--text-muted);"></i>
+                    </div>
+
+                    <div class="profile-dropdown" id="profileDropdown">
+                        <div class="dropdown-header">
+                            <div class="dropdown-username" id="dropdownUsername">User Profile</div>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);" id="lblVaultStatus">Vault Status: Offline</span>
+                        </div>
+                        <div class="dropdown-item" onclick="openBackupModal()" id="btnBackupSyncDropdown">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Backup & Sync
+                        </div>
+                        <div class="dropdown-item danger" onclick="confirmClearData()">
+                            <i class="fa-solid fa-trash-can"></i> Clear All Data
+                        </div>
+                        <div class="dropdown-item" onclick="handleLogout()" style="border-top: 1px solid var(--card-border);">
+                            <i class="fa-solid fa-sign-out-alt"></i> Logout Vault
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="app-main">
+
+            <!-- STATS COUNTERS -->
+            <div class="stats-row">
+                <!-- Available Balance -->
+                <div class="glass-card stat-card hover-glow-blue">
+                    <div class="stat-info">
+                        <h3>Available Cash</h3>
+                        <div class="stat-value neon-txt-blue" id="lblNetBalance">$0.00</div>
+                    </div>
+                    <div class="stat-icon blue"><i class="fa-solid fa-scale-balanced"></i></div>
+                </div>
+                <!-- Total Saved (Goals) -->
+                <div class="glass-card stat-card hover-glow-violet">
+                    <div class="stat-info">
+                        <h3>Goal Savings</h3>
+                        <div class="stat-value neon-txt-violet" id="lblTotalSavings">$0.00</div>
+                    </div>
+                    <div class="stat-icon violet"><i class="fa-solid fa-piggy-bank"></i></div>
+                </div>
+                <!-- Total Income -->
+                <div class="glass-card stat-card hover-glow-green">
+                    <div class="stat-info">
+                        <h3>Total Income</h3>
+                        <div class="stat-value neon-txt-green" id="lblTotalIncome">$0.00</div>
+                    </div>
+                    <div class="stat-icon green"><i class="fa-solid fa-arrow-down-long"></i></div>
+                </div>
+                <!-- Total Expense -->
+                <div class="glass-card stat-card hover-glow-pink">
+                    <div class="stat-info">
+                        <h3>Total Expense</h3>
+                        <div class="stat-value neon-txt-pink" id="lblTotalExpense">$0.00</div>
+                    </div>
+                    <div class="stat-icon pink"><i class="fa-solid fa-arrow-up-long"></i></div>
+                </div>
+            </div>
+
+            <!-- TABS PANELS -->
+            
+            <!-- TAB 1: INCOME TRACKER -->
+            <div id="panel-tab-1" class="tab-panel active">
+                <div class="dashboard-grid">
+                    
+                    <!-- LEFT COLUMN: INPUT FORM & SOURCE MGMT -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        
+                        <!-- Add Income Transaction -->
+                        <div class="glass-card hover-glow-blue">
+                            <h3 style="margin-bottom: 20px;" class="neon-txt-blue"><i class="fa-solid fa-plus-circle"></i> Log Income</h3>
+                            <form id="incomeForm" onsubmit="addIncomeTransaction(event)">
+                                <div class="form-group">
+                                    <label class="form-label">Amount ($)</label>
+                                    <input type="number" step="0.01" min="0.01" id="incAmount" class="form-control" required placeholder="0.00">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Income Channel</label>
+                                    <select id="incSource" class="form-control" required>
+                                        <!-- Populated via Javascript -->
+                                    </select>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label">Date</label>
+                                        <input type="date" id="incDate" class="form-control" required>
+                                    </div>
+                                    <div class="form-group" style="justify-content: flex-end; align-items: flex-start; padding-bottom: 6px;">
+                                        <label class="form-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none;">
+                                            <input type="checkbox" id="incAutoAllocate" style="transform: scale(1.2); accent-color: var(--neon-violet);" checked>
+                                            Trigger Auto-Allocation
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Memo / Note</label>
+                                    <input type="text" id="incNote" class="form-control" placeholder="E.g., Monthly bonus pay">
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                                    <i class="fa-solid fa-save"></i> Save Income Log
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Manage Channels -->
+                        <div class="glass-card hover-glow-blue">
+                            <h3 style="margin-bottom: 14px;"><i class="fa-solid fa-tags"></i> Income Channels</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">Configure your custom modes of inflow.</p>
+                            <form id="addChannelForm" onsubmit="addIncomeSource(event)" style="display: flex; gap: 8px; margin-bottom: 16px;">
+                                <input type="text" id="newChannelName" class="form-control" style="flex: 1;" placeholder="New channel, e.g., Freelance" required>
+                                <button type="submit" class="btn btn-secondary btn-icon"><i class="fa-solid fa-plus"></i></button>
+                            </form>
+                            <div class="tags-wrapper" id="incomeSourcesList">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- RIGHT COLUMN: INCOME TRANSACTIONS HISTORY -->
+                    <div class="glass-card hover-glow-blue" style="display: flex; flex-direction: column;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h3 class="neon-txt-blue"><i class="fa-solid fa-list-check"></i> Inflow Ledger</h3>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);" id="lblIncomeCount">0 records found</span>
+                        </div>
+                        <div class="list-container" id="incomeLogsList" style="flex: 1;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TAB 2: EXPENSE TRACKER -->
+            <div id="panel-tab-2" class="tab-panel">
+                <div class="dashboard-grid">
+                    
+                    <!-- LEFT COLUMN: INPUT FORM & CATEGORY MGMT -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        
+                        <!-- Add Expense Transaction -->
+                        <div class="glass-card hover-glow-pink">
+                            <h3 style="margin-bottom: 20px;" class="neon-txt-pink"><i class="fa-solid fa-plus-circle"></i> Log Expense</h3>
+                            <form id="expenseForm" onsubmit="addExpenseTransaction(event)">
+                                <div class="form-group">
+                                    <label class="form-label">Amount ($)</label>
+                                    <input type="number" step="0.01" min="0.01" id="expAmount" class="form-control" required placeholder="0.00">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Category</label>
+                                    <select id="expCategory" class="form-control" required>
+                                        <!-- Populated via Javascript -->
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Date</label>
+                                    <input type="date" id="expDate" class="form-control" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Memo / Note</label>
+                                    <input type="text" id="expNote" class="form-control" placeholder="E.g., Weekly groceries">
+                                </div>
+                                <button type="submit" class="btn btn-danger" style="width: 100%;">
+                                    <i class="fa-solid fa-save"></i> Save Expense Log
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Manage Categories -->
+                        <div class="glass-card hover-glow-pink">
+                            <h3 style="margin-bottom: 14px;"><i class="fa-solid fa-tags"></i> Expense Categories</h3>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">Configure your custom spending buckets.</p>
+                            <form id="addCategoryForm" onsubmit="addExpenseCategory(event)" style="display: flex; gap: 8px; margin-bottom: 16px;">
+                                <input type="text" id="newCategoryName" class="form-control" style="flex: 1;" placeholder="New category, e.g., Health" required>
+                                <button type="submit" class="btn btn-secondary btn-icon"><i class="fa-solid fa-plus"></i></button>
+                            </form>
+                            <div class="tags-wrapper" id="expenseCategoriesList">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- RIGHT COLUMN: EXPENSE HISTORY -->
+                    <div class="glass-card hover-glow-pink" style="display: flex; flex-direction: column;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h3 class="neon-txt-pink"><i class="fa-solid fa-list-check"></i> Outflow Ledger</h3>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);" id="lblExpenseCount">0 records found</span>
+                        </div>
+                        <div class="list-container" id="expenseLogsList" style="flex: 1;">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TAB 3: ANALYTICS & REPORTS -->
+            <div id="panel-tab-3" class="tab-panel">
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 class="neon-txt-blue"><i class="fa-solid fa-chart-bar"></i> Analytics dashboard & PDF Report Generator</h2>
+                    <button class="btn btn-secondary" onclick="exportDataToCSV()">
+                        <i class="fa-solid fa-file-csv"></i> Export Data (CSV)
+                    </button>
+                </div>
+
+                <div class="analytics-grid">
+                    
+                    <!-- Trend Chart (Line / Inflow vs Outflow) -->
+                    <div class="glass-card hover-glow-blue analytics-full-width">
+                        <h3 style="margin-bottom: 20px;"><i class="fa-solid fa-timeline"></i> Cumulative cashflow trend</h3>
+                        <div class="chart-container">
+                            <canvas id="cashflowTrendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Category Allocation Donut -->
+                    <div class="glass-card hover-glow-pink">
+                        <h3 style="margin-bottom: 20px;"><i class="fa-solid fa-chart-pie"></i> Expenses split by category</h3>
+                        <div class="chart-container">
+                            <canvas id="expenseCategoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Income Inflow channels Donut -->
+                    <div class="glass-card hover-glow-green">
+                        <h3 style="margin-bottom: 20px;"><i class="fa-solid fa-chart-simple"></i> Income split by channel</h3>
+                        <div class="chart-container">
+                            <canvas id="incomeChannelChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TAB 4: FINANCIAL GOALS -->
+            <div id="panel-tab-4" class="tab-panel">
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 class="neon-txt-violet"><i class="fa-solid fa-bullseye"></i> Financial Vault Targets & Goals</h2>
+                    <button class="btn btn-primary" onclick="openNewGoalModal()">
+                        <i class="fa-solid fa-plus"></i> Formulate New Goal
+                    </button>
+                </div>
+
+                <!-- Goals checklist display -->
+                <div class="goals-grid" id="activeGoalsList">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Archived Targets -->
+                <div class="glass-card hover-glow-violet" style="margin-top: 30px;">
+                    <h3 style="margin-bottom: 20px; color: var(--text-muted);"><i class="fa-solid fa-box-archive"></i> Archive Target Vault (Reached / Paused)</h3>
+                    <div class="goals-grid" id="archivedGoalsList">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+
+        <!-- FOOTER -->
+        <footer>
+            <p>Developed with premium code protocols to regulate absolute financial auditing.</p>
+            <span class="footer-rights neon-txt-blue">© 2026 DANUKA LAKSHAN ATHAPATHTHU. All Rights Reserved.</span>
+        </footer>
+    </div>
+
+    <!-- MODAL: BACKUP & SYNC SETTINGS -->
+    <div class="modal-overlay" id="backupModal">
+        <div class="modal-box" style="max-height: 85vh; overflow-y: auto;">
+            <div class="modal-header">
+                <div class="modal-title neon-txt-blue"><i class="fa-solid fa-lock"></i> Admin Vault Cloud Sync Centre</div>
+                <button class="modal-close" onclick="closeModal('backupModal')">&times;</button>
+            </div>
+            
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.4;">
+                Admin Center: Configure Firebase credentials, establish Cloud IDs, or export local archive snapshots.
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 20px;">
+                
+                <!-- Firebase Cloud Section -->
+                <div style="background: rgba(255,255,255,0.02); padding: 16px; border-radius: 8px; border: 1px solid var(--card-border);">
+                    <h4 style="margin-bottom: 10px; color: var(--neon-blue);"><i class="fa-solid fa-cloud"></i> Firebase Cloud Database (FREE)</h4>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.3;">
+                        Sync data automatically across all devices. Copy and paste your project config parameters from the Google Firebase Console.
+                    </p>
+                    
+                    <div id="firebaseConfigInputs">
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label class="form-label" style="font-size: 0.7rem;">Firebase API Key</label>
+                            <input type="text" id="fbApiKey" class="form-control" style="padding: 6px 10px; font-size: 0.8rem;" placeholder="AIzaSy...">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label class="form-label" style="font-size: 0.7rem;">Project ID</label>
+                            <input type="text" id="fbProjectId" class="form-control" style="padding: 6px 10px; font-size: 0.8rem;" placeholder="aura-finance-xxxx">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label class="form-label" style="font-size: 0.7rem;">Auth Domain</label>
+                            <input type="text" id="fbAuthDomain" class="form-control" style="padding: 6px 10px; font-size: 0.8rem;" placeholder="aura-finance.firebaseapp.com">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label class="form-label" style="font-size: 0.7rem;">App ID</label>
+                            <input type="text" id="fbAppId" class="form-control" style="padding: 6px 10px; font-size: 0.8rem;" placeholder="1:xxxxxx:web:xxxxxx">
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 8px; margin-top: 12px;">
+                        <button class="btn btn-primary" onclick="saveFirebaseConfig()" style="flex: 1; font-size: 0.8rem; padding: 8px 12px;">
+                            <i class="fa-solid fa-plug"></i> Connect & Reload
+                        </button>
+                        <button class="btn btn-danger" id="btnDisconnectFB" onclick="disconnectFirebase()" disabled style="flex: 1; font-size: 0.8rem; padding: 8px 12px;">
+                            <i class="fa-solid fa-unlink"></i> Disconnect
+                        </button>
+                    </div>
+                    
+                    <div id="firebaseStatus" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; text-align: center;">
+                        Status: Offline (Local Mode)
+                    </div>
+                </div>
+
+                <!-- Google Drive Sync Section -->
+                <div style="background: rgba(255,255,255,0.02); padding: 16px; border-radius: 8px; border: 1px solid var(--card-border);">
+                    <h4 style="margin-bottom: 10px;"><i class="fab fa-google-drive"></i> Google Drive Cloud Backup</h4>
+                    
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label class="form-label" style="font-size: 0.75rem;">Your Google Client ID (Optional)</label>
+                        <input type="text" id="gdriveClientId" class="form-control" style="padding: 8px 12px; font-size: 0.85rem;" placeholder="Enter OAuth Client ID">
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <button class="btn btn-primary" id="btnConnectGDrive" onclick="connectGoogleDrive()" style="font-size: 0.85rem; padding: 10px 14px;">
+                            <i class="fab fa-google"></i> Connect Google Account
+                        </button>
+                        
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-success" id="btnBackupGDrive" onclick="backupToGDrive()" disabled style="flex: 1; font-size: 0.85rem; padding: 10px 14px;">
+                                <i class="fa-solid fa-cloud-upload-alt"></i> Sync to Drive
+                            </button>
+                            <button class="btn btn-secondary" id="btnRestoreGDrive" disabled style="flex: 1; font-size: 0.85rem; padding: 10px 14px;" onclick="restoreFromGDrive()">
+                                <i class="fa-solid fa-cloud-download-alt"></i> Pull from Drive
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="gdriveStatus" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; text-align: center;">
+                        Status: Not Linked to Cloud
+                    </div>
+                </div>
+
+                <!-- Local file Section -->
+                <div style="background: rgba(255,255,255,0.02); padding: 16px; border-radius: 8px; border: 1px solid var(--card-border);">
+                    <h4 style="margin-bottom: 10px;"><i class="fa-solid fa-file-code"></i> Direct Offline Backup</h4>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary" onclick="exportDataJSON()" style="flex: 1; font-size: 0.85rem; padding: 10px 14px;">
+                            <i class="fa-solid fa-download"></i> Export JSON
+                        </button>
+                        <button class="btn btn-secondary" onclick="triggerFileInput()" style="flex: 1; font-size: 0.85rem; padding: 10px 14px;">
+                            <i class="fa-solid fa-upload"></i> Import JSON
+                        </button>
+                    </div>
+                    <input type="file" id="importFileInput" accept=".json" style="display: none;" onchange="importDataJSON(event)">
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: FORMULATE NEW GOAL -->
+    <div class="modal-overlay" id="goalModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title neon-txt-violet"><i class="fa-solid fa-calculator"></i> Build Target Financial Goal</div>
+                <button class="modal-close" onclick="closeModal('goalModal')">&times;</button>
+            </div>
+            
+            <form id="goalForm" onsubmit="createGoal(event)">
+                <div class="form-group">
+                    <label class="form-label">Goal Target Name</label>
+                    <input type="text" id="goalName" class="form-control" placeholder="E.g., Down payment for vehicle" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Goal target budget ($)</label>
+                        <input type="number" step="0.01" min="1" id="goalTargetAmount" class="form-control" placeholder="1000.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Initial savings ($)</label>
+                        <input type="number" step="0.01" min="0" id="goalSavedAmount" class="form-control" placeholder="0.00" value="0">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Target Completion Date</label>
+                        <input type="date" id="goalDate" class="form-control" required>
+                    </div>
+                    <div class="form-group" style="justify-content: flex-end; align-items: flex-start; padding-bottom: 6px;">
+                        <label class="form-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none;">
+                            <input type="checkbox" id="goalAutoAllocate" style="transform: scale(1.2); accent-color: var(--neon-violet);" onchange="toggleAutoAllocInput(this)">
+                            Enable Auto-Allocation
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Auto Allocate % input (hidden by default) -->
+                <div class="form-group" id="autoAllocatePctContainer" style="display: none;">
+                    <label class="form-label">Allocation Percentage (%)</label>
+                    <input type="number" min="1" max="100" id="goalAutoAllocatePct" class="form-control" placeholder="10">
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">This percent of all newly logged income is automatically allocated to this target.</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 15px;">
+                    <i class="fa-solid fa-plus-circle"></i> Activate Vault Target
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD MANUAL SAVINGS TO GOAL -->
+    <div class="modal-overlay" id="addSavingsModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div class="modal-title neon-txt-violet"><i class="fa-solid fa-piggy-bank"></i> Feed Goal Savings</div>
+                <button class="modal-close" onclick="closeModal('addSavingsModal')">&times;</button>
+            </div>
+            
+            <form id="addSavingsForm" onsubmit="saveManualGoalSavings(event)">
+                <input type="hidden" id="manualSavingsGoalId">
+                <div class="form-group">
+                    <label class="form-label">Goal Target</label>
+                    <input type="text" id="manualSavingsGoalName" class="form-control" readonly style="background: rgba(255,255,255,0.02); opacity: 0.7;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Deposit Amount ($)</label>
+                    <input type="number" step="0.01" min="0.01" id="manualSavingsAmount" class="form-control" required placeholder="0.00" autofocus>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 20px;">
+                    Depositing manually shifts liquid cash balance directly into goal allocation. Total Net balance remains unchanged.
+                </p>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <i class="fa-solid fa-donate"></i> Feed Savings
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- APP LOGIC & DRIVERS (ES MODULE SYSTEM) -->
+    <script type="module">
+        // GLOBALS & STATE
+        let currentUser = null;
+        let userData = {
+            incomeSources: ['Salary', 'Freelance', 'Investments', 'Gift'],
+            expenseCategories: ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Healthcare'],
+            transactions: [],
+            goals: []
+        };
+        
+        // Google Drive integration states
+        let gapiInited = false;
+        let gisInited = false;
+        let tokenResponse = null;
+        let driveFileId = null;
+
+        // Chart instances
+        let trendChartInstance = null;
+        let categoryChartInstance = null;
+        let channelChartInstance = null;
+
+        // Firebase Cloud DB variables
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let useFirebase = false;
+
+        // Realtime viewer presence
+        let viewerSessionId = null;
+        let viewerUnsubscribe = null;
+
+        // ==========================================
+        // TOAST NOTIFICATIONS ENGINE
+        // ==========================================
+        function showToast(message, type = 'success') {
+            let container = document.getElementById('toastContainer');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toastContainer';
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+            
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            let icon = 'fa-circle-check';
+            if (type === 'error') icon = 'fa-circle-xmark';
+            else if (type === 'info') icon = 'fa-circle-info';
+            
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} toast-icon"></i>
+                <div style="font-size: 0.95rem; font-weight: 500;">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger transition
+            setTimeout(() => toast.classList.add('show'), 50);
+            
+            // Auto remove
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 3500);
+        }
+
+        // ==========================================
+        // FIREBASE CLOUD DATABASE DRIVER
+        // ==========================================
+        async function initFirebase() {
+            const savedFBConfig = localStorage.getItem('aura_firebase_config');
+            if (!savedFBConfig) {
+                useFirebase = false;
+                document.getElementById('firebaseStatus').innerHTML = `Status: Offline (Local Mode)`;
+                document.getElementById('btnDisconnectFB').disabled = true;
+                document.getElementById('lblVaultStatus').textContent = "Vault Status: Offline (Local)";
+                document.getElementById('authStatusText').textContent = "Offline Personal Wealth Orchestrator";
+                return;
+            }
+
+            try {
+                const config = JSON.parse(savedFBConfig);
+                
+                // Dynamic import Firebase files via CDNs
+                const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+                const { getAuth } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+                const { getFirestore } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                
+                fbApp = initializeApp(config);
+                fbAuth = getAuth(fbApp);
+                fbDb = getFirestore(fbApp);
+                useFirebase = true;
+
+                // Populate config inputs in UI
+                document.getElementById('fbApiKey').value = config.apiKey || '';
+                document.getElementById('fbProjectId').value = config.projectId || '';
+                document.getElementById('fbAuthDomain').value = config.authDomain || '';
+                document.getElementById('fbAppId').value = config.appId || '';
+
+                document.getElementById('firebaseStatus').innerHTML = `<span style="color: var(--neon-blue)">Status: Cloud Engine Enabled</span>`;
+                document.getElementById('btnDisconnectFB').disabled = false;
+                document.getElementById('lblVaultStatus').textContent = "Vault Status: Cloud (Firebase)";
+                document.getElementById('authStatusText').innerHTML = `<span style="color: var(--neon-blue)">Cloud Database Mode Active</span>`;
+
+                // Handle Auth changes
+                fbAuth.onAuthStateChanged(async (user) => {
+                    if (user) {
+                        const displayUser = user.email.split('@')[0];
+                        await loginUserSession(displayUser, user.uid);
+                    }
+                });
+
+            } catch (err) {
+                console.error("Firebase Configuration Loading Fail:", err);
+                document.getElementById('firebaseStatus').innerHTML = `<span style="color: var(--neon-pink)">Status: Connection Error</span>`;
+                useFirebase = false;
+            }
+        }
+
+        async function saveFirebaseConfig() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied: Only Administrator 'danuka' can configure database boundaries.", "error");
+                return;
+            }
+
+            const apiKey = document.getElementById('fbApiKey').value.trim();
+            const projectId = document.getElementById('fbProjectId').value.trim();
+            const authDomain = document.getElementById('fbAuthDomain').value.trim();
+            const appId = document.getElementById('fbAppId').value.trim();
+
+            if (!apiKey || !projectId || !authDomain || !appId) {
+                showToast("Please fill in all Firebase configuration parameters.", "error");
+                return;
+            }
+
+            const config = {
+                apiKey,
+                projectId,
+                authDomain,
+                appId,
+                storageBucket: `${projectId}.appspot.com`
+            };
+
+            localStorage.setItem('aura_firebase_config', JSON.stringify(config));
+            showToast("Firebase Config saved. Reloading vault boundaries...", "success");
+            setTimeout(() => window.location.reload(), 1500);
+        }
+
+        function disconnectFirebase() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied: Only Administrator 'danuka' can disconnect cloud database.", "error");
+                return;
+            }
+
+            if (confirm("Disconnect cloud environment? The application will fall back to local browser storage.")) {
+                localStorage.removeItem('aura_firebase_config');
+                showToast("Cloud engine disconnected. Reloading vault...", "info");
+                setTimeout(() => window.location.reload(), 1500);
+            }
+        }
+
+        // ==========================================
+        // INIT PROCEDURES
+        // ==========================================
+        // ==========================================
+        // REALTIME VIEWER PRESENCE ENGINE
+        // ==========================================
+        async function initRealtimeViewerCount() {
+            // Generate a unique session ID for this tab
+            if (!viewerSessionId) {
+                viewerSessionId = 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+
+            if (useFirebase && fbDb) {
+                try {
+                    const { doc, setDoc, deleteDoc, onSnapshot, collection, serverTimestamp } =
+                        await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+
+                    const presenceRef = doc(fbDb, 'site_presence', viewerSessionId);
+                    const presenceCollRef = collection(fbDb, 'site_presence');
+
+                    // Register this session as active
+                    await setDoc(presenceRef, {
+                        ts: serverTimestamp(),
+                        active: true
+                    });
+
+                    // Remove presence when tab closes
+                    window.addEventListener('beforeunload', () => {
+                        // Use sendBeacon-safe approach (sync delete not possible; rely on TTL cleanup)
+                        navigator.sendBeacon && navigator.sendBeacon('');
+                        deleteDoc(presenceRef).catch(() => {});
+                    });
+
+                    // Listen to presence collection changes in realtime
+                    viewerUnsubscribe = onSnapshot(presenceCollRef, (snapshot) => {
+                        const now = Date.now();
+                        // Count docs updated within last 90 seconds (stale cleanup)
+                        let liveCount = 0;
+                        snapshot.forEach(docSnap => {
+                            const data = docSnap.data();
+                            const ts = data.ts ? data.ts.toMillis() : 0;
+                            if (now - ts < 90000) liveCount++;
+                        });
+                        liveCount = Math.max(1, liveCount); // at least 1 (current user)
+                        updateViewerBadge(liveCount);
+                    });
+
+                    // Keep presence fresh every 60 seconds
+                    setInterval(async () => {
+                        try {
+                            const { doc: _doc, setDoc: _setDoc, serverTimestamp: _st } =
+                                await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                            const ref = _doc(fbDb, 'site_presence', viewerSessionId);
+                            await _setDoc(ref, { ts: _st(), active: true });
+                        } catch(e) {}
+                    }, 60000);
+
+                } catch (err) {
+                    console.warn('Realtime presence init failed, using local fallback:', err);
+                    localViewerFallback();
+                }
+            } else {
+                localViewerFallback();
+            }
+        }
+
+        function localViewerFallback() {
+            // Without Firebase: show animated count simulation (1 + random 0-2)
+            const base = 1;
+            updateViewerBadge(base);
+            // Softly fluctuate to feel alive
+            setInterval(() => {
+                const simCount = base + Math.floor(Math.random() * 3);
+                updateViewerBadge(simCount);
+            }, 12000);
+        }
+
+        function updateViewerBadge(count) {
+            const countEl = document.getElementById('liveViewerCount');
+            const labelEl = document.getElementById('liveViewerLabel');
+            if (!countEl) return;
+            const prev = parseInt(countEl.textContent) || 0;
+            if (prev !== count) {
+                countEl.textContent = count;
+                labelEl.textContent = count === 1 ? 'viewing' : 'viewing';
+                // Pop animation on number change
+                countEl.classList.remove('count-pop');
+                void countEl.offsetWidth; // reflow
+                countEl.classList.add('count-pop');
+            }
+        }
+
+        window.addEventListener('load', async () => {
+            // Load cloud DB if keys are registered
+            await initFirebase();
+
+            // Start realtime viewer count
+            await initRealtimeViewerCount();
+
+            // Check session for Local Storage mode (if Firebase is NOT active)
+            if (!useFirebase) {
+                const storedUser = sessionStorage.getItem('aura_currentUser');
+                if (storedUser) {
+                    await loginUserSession(storedUser);
+                }
+            }
+            
+            // Set input date default to today
+            const today = new Date().toISOString().split('T')[0];
+            const incDateInput = document.getElementById('incDate');
+            const expDateInput = document.getElementById('expDate');
+            if(incDateInput) incDateInput.value = today;
+            if(expDateInput) expDateInput.value = today;
+        });
+
+        // Close dropdown when clicking outside
+        window.addEventListener('click', (e) => {
+            const userMenu = document.querySelector('.user-menu');
+            if (userMenu && !userMenu.contains(e.target)) {
+                document.getElementById('profileDropdown').classList.remove('show');
+            }
+        });
+
+        // ==========================================
+        // USER AUTH SECTION
+        // ==========================================
+        function switchAuthTab(type) {
+            const loginTab = document.getElementById('tabLogin');
+            const registerTab = document.getElementById('tabRegister');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+
+            if (type === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+            } else {
+                loginTab.classList.remove('active');
+                registerTab.classList.add('active');
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+            }
+        }
+
+        // Crypto Password hashing helper
+        async function hashPassword(password) {
+            const msgUint8 = new TextEncoder().encode(password);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const user = document.getElementById('regUser').value.trim();
+            const pass = document.getElementById('regPass').value;
+            const passConfirm = document.getElementById('regPassConfirm').value;
+
+            if (!user) {
+                showToast('Please enter a username.', 'error');
+                return;
+            }
+            if (pass !== passConfirm) {
+                showToast('Passwords do not match.', 'error');
+                return;
+            }
+
+            if (useFirebase) {
+                // Firebase Registration
+                if (pass.length < 6) {
+                    showToast('Firebase passwords must be at least 6 characters.', 'error');
+                    return;
+                }
+                const email = `${user.toLowerCase()}@aurafinance.local`;
+                try {
+                    const { createUserWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+                    const userCredential = await createUserWithEmailAndPassword(fbAuth, email, pass);
+                    
+                    // Create empty dataset in firestore
+                    const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                    const userDocRef = doc(fbDb, "users_finance_data", userCredential.user.uid);
+                    const defaultData = {
+                        incomeSources: ['Salary', 'Freelance', 'Investments', 'Gift'],
+                        expenseCategories: ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Healthcare'],
+                        transactions: [],
+                        goals: []
+                    };
+                    await setDoc(userDocRef, defaultData);
+                    showToast('Firebase Cloud Account initialized successfully!', 'success');
+                } catch(err) {
+                    showToast("Firebase Cloud Registration Fail: " + err.message, 'error');
+                }
+
+            } else {
+                // Local Register
+                if (pass.length < 4) {
+                    showToast('Password must be at least 4 characters long.', 'error');
+                    return;
+                }
+                const usersList = JSON.parse(localStorage.getItem('aura_users_db') || '{}');
+                if (usersList[user.toLowerCase()]) {
+                    showToast('Username already exists. Select another one.', 'error');
+                    return;
+                }
+
+                const passwordHash = await hashPassword(pass);
+                usersList[user.toLowerCase()] = {
+                    username: user,
+                    passwordHash: passwordHash
+                };
+                localStorage.setItem('aura_users_db', JSON.stringify(usersList));
+
+                // Setup default user structures
+                const defaultData = {
+                    incomeSources: ['Salary', 'Freelance', 'Investments', 'Gift'],
+                    expenseCategories: ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Healthcare'],
+                    transactions: [],
+                    goals: []
+                };
+                localStorage.setItem(`aura_finance_data_${user.toLowerCase()}`, JSON.stringify(defaultData));
+
+                showToast('Local Account created successfully! Logging in...', 'success');
+                await loginUserSession(user);
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('loginUser').value.trim();
+            const pass = document.getElementById('loginPass').value;
+
+            if (useFirebase) {
+                // Firebase Login
+                const email = `${user.toLowerCase()}@aurafinance.local`;
+                try {
+                    const { signInWithEmailAndPassword } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+                    await signInWithEmailAndPassword(fbAuth, email, pass);
+                    showToast('Authenticated! Welcome back to Aura Finance.', 'success');
+                } catch (err) {
+                    showToast("Firebase Access Denied: " + err.message, 'error');
+                }
+
+            } else {
+                // Local Login
+                const usersList = JSON.parse(localStorage.getItem('aura_users_db') || '{}');
+                const account = usersList[user.toLowerCase()];
+
+                if (!account) {
+                    showToast('Username not found. Register a new account.', 'error');
+                    return;
+                }
+
+                const inputHash = await hashPassword(pass);
+                if (account.passwordHash !== inputHash) {
+                    showToast('Incorrect password. Access denied.', 'error');
+                    return;
+                }
+
+                showToast(`Logged in successfully as ${account.username}!`, 'success');
+                await loginUserSession(account.username);
+            }
+        }
+
+        async function loginUserSession(username, firebaseUid = null) {
+            currentUser = username;
+            sessionStorage.setItem('aura_currentUser', username);
+            
+            // Switch views
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'flex';
+            
+            if (useFirebase && firebaseUid) {
+                // Load from Cloud Firestore
+                try {
+                    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                    const userDocRef = doc(fbDb, "users_finance_data", firebaseUid);
+                    const docSnap = await getDoc(userDocRef);
+                    if (docSnap.exists()) {
+                        userData = docSnap.data();
+                    } else {
+                        userData = {
+                            incomeSources: ['Salary', 'Freelance', 'Investments', 'Gift'],
+                            expenseCategories: ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Healthcare'],
+                            transactions: [],
+                            goals: []
+                        };
+                    }
+                } catch(err) {
+                    console.error("Cloud Retrieve Fail:", err);
+                    showToast("Failed to sync profile from Cloud Database. Operating offline local cache.", "error");
+                }
+            } else {
+                // Load user data from local storage
+                const savedData = localStorage.getItem(`aura_finance_data_${currentUser.toLowerCase()}`);
+                if (savedData) {
+                    userData = JSON.parse(savedData);
+                }
+            }
+            
+            // Schema backward compatibility
+            if (!userData.incomeSources) userData.incomeSources = ['Salary', 'Freelance', 'Investments', 'Gift'];
+            if (!userData.expenseCategories) userData.expenseCategories = ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Healthcare'];
+            if (!userData.transactions) userData.transactions = [];
+            if (!userData.goals) userData.goals = [];
+
+            // Admin Logic: enforce access rules for 'danuka'
+            const isAdmin = (currentUser.toLowerCase() === 'danuka');
+            const displayUserSpan = document.getElementById('displayUsername');
+            const dropdownUserDiv = document.getElementById('dropdownUsername');
+
+            if (isAdmin) {
+                displayUserSpan.innerHTML = `${currentUser} <i class="fa-solid fa-crown" style="color: var(--neon-yellow); margin-left: 4px;" title="Vault Administrator"></i>`;
+                dropdownUserDiv.innerHTML = `${currentUser} <span class="badge" style="background: rgba(255, 230, 0, 0.15); color: var(--neon-yellow); font-size: 0.65rem; border: 1px solid var(--neon-yellow); margin-left: 6px;">ADMIN</span>`;
+                document.getElementById('btnBackupSyncDropdown').style.display = 'flex';
+            } else {
+                displayUserSpan.textContent = currentUser;
+                dropdownUserDiv.textContent = currentUser;
+                document.getElementById('btnBackupSyncDropdown').style.display = 'none'; // Hide backup sync center for standard users
+            }
+
+            // Update UI elements
+            document.getElementById('userInitial').textContent = currentUser.charAt(0).toUpperCase();
+
+            // Populate forms dropdowns
+            populateSelects();
+            
+            // Reload modules
+            refreshDashboardCounters();
+            renderIncomeSourcesList();
+            renderExpenseCategoriesList();
+            renderIncomeTransactionsList();
+            renderExpenseTransactionsList();
+            renderGoalsList();
+            renderCharts();
+
+            // Pre-load saved Client ID if any (only if Admin)
+            if (isAdmin) {
+                const savedClientId = localStorage.getItem(`aura_client_id_${currentUser.toLowerCase()}`);
+                if (savedClientId) {
+                    document.getElementById('gdriveClientId').value = savedClientId;
+                }
+            }
+        }
+
+        async function handleLogout() {
+            if (useFirebase) {
+                try {
+                    const { signOut } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+                    await signOut(fbAuth);
+                } catch(err) {
+                    console.error("Sign Out Error:", err);
+                }
+            }
+
+            currentUser = null;
+            sessionStorage.removeItem('aura_currentUser');
+            userData = {};
+            
+            // Destroy chart instances to prevent rendering issues on swap
+            if(trendChartInstance) trendChartInstance.destroy();
+            if(categoryChartInstance) categoryChartInstance.destroy();
+            if(channelChartInstance) channelChartInstance.destroy();
+            
+            document.getElementById('authScreen').style.display = 'flex';
+            document.getElementById('appContainer').style.display = 'none';
+            document.getElementById('profileDropdown').classList.remove('show');
+            
+            // Reset input values
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+            
+            showToast("Vault Locked. Securely logged out.", "info");
+        }
+
+        function toggleProfileDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('profileDropdown').classList.toggle('show');
+        }
+
+        async function saveUserData() {
+            if (currentUser) {
+                if (useFirebase && fbAuth && fbAuth.currentUser) {
+                    try {
+                        const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+                        const userDocRef = doc(fbDb, "users_finance_data", fbAuth.currentUser.uid);
+                        await setDoc(userDocRef, userData);
+                    } catch(e) {
+                        console.error("Firestore Save Fail:", e);
+                    }
+                } else {
+                    localStorage.setItem(`aura_finance_data_${currentUser.toLowerCase()}`, JSON.stringify(userData));
+                }
+            }
+        }
+
+        async function confirmClearData() {
+            if (confirm("Are you absolutely sure you want to clear ALL financial data under this account? This cannot be undone.")) {
+                userData.transactions = [];
+                userData.goals = [];
+                userData.incomeSources = ['Salary', 'Freelance', 'Investments', 'Gift'];
+                userData.expenseCategories = ['Food', 'Rent', 'Utilities', 'Entertainment', 'Transport', 'Healthcare'];
+                
+                await saveUserData();
+                populateSelects();
+                refreshDashboardCounters();
+                renderIncomeSourcesList();
+                renderExpenseCategoriesList();
+                renderIncomeTransactionsList();
+                renderExpenseTransactionsList();
+                renderGoalsList();
+                renderCharts();
+                
+                document.getElementById('profileDropdown').classList.remove('show');
+                showToast("Vault database cleared successfully.", "info");
+            }
+        }
+
+        // ==========================================
+        // DYNAMIC RENDERING HELPERS
+        // ==========================================
+        function populateSelects() {
+            const incSelect = document.getElementById('incSource');
+            const expSelect = document.getElementById('expCategory');
+            
+            incSelect.innerHTML = '';
+            userData.incomeSources.forEach(src => {
+                const opt = document.createElement('option');
+                opt.value = src;
+                opt.textContent = src;
+                incSelect.appendChild(opt);
+            });
+
+            expSelect.innerHTML = '';
+            userData.expenseCategories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                expSelect.appendChild(opt);
+            });
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+
+        function calculateBalanceCalculations() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let totalSavings = 0;
+
+            userData.transactions.forEach(t => {
+                if (t.type === 'income') totalIncome += Number(t.amount);
+                else if (t.type === 'expense') totalExpense += Number(t.amount);
+            });
+
+            userData.goals.forEach(g => {
+                if (!g.isArchived) {
+                    totalSavings += Number(g.savedAmount);
+                }
+            });
+
+            const netBalance = totalIncome - totalExpense - totalSavings;
+
+            return {
+                totalIncome,
+                totalExpense,
+                totalSavings,
+                netBalance
+            };
+        }
+
+        function refreshDashboardCounters() {
+            const metrics = calculateBalanceCalculations();
+            
+            document.getElementById('lblNetBalance').textContent = formatCurrency(metrics.netBalance);
+            document.getElementById('lblTotalSavings').textContent = formatCurrency(metrics.totalSavings);
+            document.getElementById('lblTotalIncome').textContent = formatCurrency(metrics.totalIncome);
+            document.getElementById('lblTotalExpense').textContent = formatCurrency(metrics.totalExpense);
+
+            // Change balance glows if negative
+            const balCard = document.getElementById('lblNetBalance').parentElement.parentElement;
+            if (metrics.netBalance < 0) {
+                balCard.style.borderColor = 'var(--neon-pink)';
+                document.getElementById('lblNetBalance').className = 'stat-value neon-txt-pink';
+            } else {
+                balCard.style.borderColor = 'var(--card-border)';
+                document.getElementById('lblNetBalance').className = 'stat-value neon-txt-blue';
+            }
+        }
+
+        function switchTab(tabNum) {
+            // Remove active classes
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+
+            // Set active
+            document.getElementById(`nav-tab-${tabNum}`).classList.add('active');
+            document.getElementById(`panel-tab-${tabNum}`).classList.add('active');
+
+            if(tabNum === 3) {
+                // Rerender analytics charts when visible
+                renderCharts();
+            }
+        }
+
+        // ==========================================
+        // TAB 1: INCOME LOGIC
+        // ==========================================
+        function renderIncomeSourcesList() {
+            const wrapper = document.getElementById('incomeSourcesList');
+            wrapper.innerHTML = '';
+            
+            userData.incomeSources.forEach(src => {
+                const pill = document.createElement('span');
+                pill.className = 'tag-pill';
+                pill.innerHTML = `
+                    ${src} 
+                    <i class="fa-solid fa-xmark tag-pill-delete" onclick="removeIncomeSource('${src}')"></i>
+                `;
+                wrapper.appendChild(pill);
+            });
+        }
+
+        async function addIncomeSource(e) {
+            e.preventDefault();
+            const input = document.getElementById('newChannelName');
+            const name = input.value.trim();
+
+            if (!name) return;
+            if (userData.incomeSources.some(src => src.toLowerCase() === name.toLowerCase())) {
+                showToast('Source channel already exists.', 'error');
+                return;
+            }
+
+            userData.incomeSources.push(name);
+            await saveUserData();
+            populateSelects();
+            renderIncomeSourcesList();
+            input.value = '';
+            showToast(`Channel "${name}" added.`, 'success');
+        }
+
+        async function removeIncomeSource(src) {
+            if (confirm(`Remove income source "${src}"? This will not delete past transactions in this category but will remove it from the input list.`)) {
+                userData.incomeSources = userData.incomeSources.filter(item => item !== src);
+                await saveUserData();
+                populateSelects();
+                renderIncomeSourcesList();
+                showToast(`Channel "${src}" removed.`, 'info');
+            }
+        }
+
+        async function addIncomeTransaction(e) {
+            e.preventDefault();
+            const amountInput = document.getElementById('incAmount');
+            const sourceSelect = document.getElementById('incSource');
+            const dateInput = document.getElementById('incDate');
+            const noteInput = document.getElementById('incNote');
+            const autoAllocCheck = document.getElementById('incAutoAllocate');
+
+            const amount = parseFloat(amountInput.value);
+            const source = sourceSelect.value;
+            const date = dateInput.value;
+            const note = noteInput.value.trim();
+            const isAutoAllocated = autoAllocCheck.checked;
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            // Handle Goal Auto Allocation logic
+            let allocationLog = "";
+            let remainingAmount = amount;
+            
+            if (isAutoAllocated) {
+                // Find all active goals with auto-allocate checked
+                const activeAutoGoals = userData.goals.filter(g => !g.isArchived && g.isAutoAllocated && g.allocatedPercentage > 0);
+                
+                let totalPct = activeAutoGoals.reduce((sum, g) => sum + g.allocatedPercentage, 0);
+                
+                if (totalPct > 100) {
+                    showToast("Warning: Total auto-allocation percentage across active goals exceeds 100%.", "info");
+                }
+
+                activeAutoGoals.forEach(g => {
+                    // Calculate amount to feed
+                    let fraction = g.allocatedPercentage / 100;
+                    let targetShare = amount * fraction;
+                    
+                    // Cap to target remaining for goal
+                    let remainingGoalNeed = g.targetAmount - g.savedAmount;
+                    let actualShare = Math.min(targetShare, remainingGoalNeed);
+                    
+                    if (actualShare > 0) {
+                        g.savedAmount = Number((Number(g.savedAmount) + Number(actualShare)).toFixed(2));
+                        remainingAmount -= actualShare;
+                        allocationLog += ` [${g.name}: $${actualShare.toFixed(2)} (${g.allocatedPercentage}%)]`;
+                    }
+                });
+            }
+
+            const transaction = {
+                id: 'tx_' + Date.now() + Math.random().toString(36).substr(2, 9),
+                type: 'income',
+                amount: amount,
+                source: source,
+                date: date,
+                note: note + (allocationLog ? ` (Allocated:${allocationLog})` : ''),
+                timestamp: Date.now()
+            };
+
+            userData.transactions.unshift(transaction);
+            await saveUserData();
+            
+            // UI reset and refresh
+            amountInput.value = '';
+            noteInput.value = '';
+            
+            refreshDashboardCounters();
+            renderIncomeTransactionsList();
+            renderGoalsList(); // Updates goals saved progress
+            renderCharts();
+            
+            showToast(`Income log saved!${allocationLog ? " Auto-allocation triggered." : ""}`, 'success');
+        }
+
+        function renderIncomeTransactionsList() {
+            const list = document.getElementById('incomeLogsList');
+            const countLbl = document.getElementById('lblIncomeCount');
+            list.innerHTML = '';
+
+            const incomeTxs = userData.transactions.filter(t => t.type === 'income');
+            countLbl.textContent = `${incomeTxs.length} record(s) logged`;
+
+            if (incomeTxs.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-arrow-down-long"></i>
+                        <p>No income logs recorded. Feed your vault cashflow.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            incomeTxs.forEach(t => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div class="list-item-info">
+                        <span class="list-item-title">${t.note || 'No notes added'}</span>
+                        <span class="list-item-subtitle">${t.source} &bull; ${t.date}</span>
+                    </div>
+                    <div class="list-item-actions">
+                        <span class="list-item-value neon-txt-green">+${formatCurrency(t.amount)}</span>
+                        <button class="btn btn-secondary btn-icon" onclick="deleteTransaction('${t.id}')">
+                            <i class="fa-solid fa-trash-can" style="color: var(--neon-pink);"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Delete general transaction
+        async function deleteTransaction(id) {
+            if (confirm("Delete this transaction log permanently? Saved balances will update immediately.")) {
+                userData.transactions = userData.transactions.filter(t => t.id !== id);
+                await saveUserData();
+                refreshDashboardCounters();
+                renderIncomeTransactionsList();
+                renderExpenseTransactionsList();
+                renderCharts();
+                showToast("Transaction removed.", "info");
+            }
+        }
+
+        // ==========================================
+        // TAB 2: EXPENSE LOGIC
+        // ==========================================
+        function renderExpenseCategoriesList() {
+            const wrapper = document.getElementById('expenseCategoriesList');
+            wrapper.innerHTML = '';
+            
+            userData.expenseCategories.forEach(cat => {
+                const pill = document.createElement('span');
+                pill.className = 'tag-pill';
+                pill.innerHTML = `
+                    ${cat} 
+                    <i class="fa-solid fa-xmark tag-pill-delete" onclick="removeExpenseCategory('${cat}')"></i>
+                `;
+                wrapper.appendChild(pill);
+            });
+        }
+
+        async function addExpenseCategory(e) {
+            e.preventDefault();
+            const input = document.getElementById('newCategoryName');
+            const name = input.value.trim();
+
+            if (!name) return;
+            if (userData.expenseCategories.some(cat => cat.toLowerCase() === name.toLowerCase())) {
+                showToast('Expense category already exists.', 'error');
+                return;
+            }
+
+            userData.expenseCategories.push(name);
+            await saveUserData();
+            populateSelects();
+            renderExpenseCategoriesList();
+            input.value = '';
+            showToast(`Category "${name}" added.`, 'success');
+        }
+
+        async function removeExpenseCategory(cat) {
+            if (confirm(`Remove category "${cat}"? Past transactions won't be deleted but it will be removed from new logs list.`)) {
+                userData.expenseCategories = userData.expenseCategories.filter(item => item !== cat);
+                await saveUserData();
+                populateSelects();
+                renderExpenseCategoriesList();
+                showToast(`Category "${cat}" removed.`, 'info');
+            }
+        }
+
+        async function addExpenseTransaction(e) {
+            e.preventDefault();
+            const amountInput = document.getElementById('expAmount');
+            const categorySelect = document.getElementById('expCategory');
+            const dateInput = document.getElementById('expDate');
+            const noteInput = document.getElementById('expNote');
+
+            const amount = parseFloat(amountInput.value);
+            const category = categorySelect.value;
+            const date = dateInput.value;
+            const note = noteInput.value.trim();
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            // Warn if balance goes below zero
+            const balanceMetrics = calculateBalanceCalculations();
+            if (balanceMetrics.netBalance - amount < 0) {
+                if(!confirm("Warning: Logging this expense pushes your Available Cash balance into a deficit (negative). Continue?")) {
+                    return;
+                }
+            }
+
+            const transaction = {
+                id: 'tx_' + Date.now() + Math.random().toString(36).substr(2, 9),
+                type: 'expense',
+                amount: amount,
+                category: category,
+                date: date,
+                note: note || 'Expense Outflow',
+                timestamp: Date.now()
+            };
+
+            userData.transactions.unshift(transaction);
+            await saveUserData();
+
+            // Reset and refresh
+            amountInput.value = '';
+            noteInput.value = '';
+
+            refreshDashboardCounters();
+            renderExpenseTransactionsList();
+            renderCharts();
+
+            showToast('Expense log saved successfully.', 'success');
+        }
+
+        function renderExpenseTransactionsList() {
+            const list = document.getElementById('expenseLogsList');
+            const countLbl = document.getElementById('lblExpenseCount');
+            list.innerHTML = '';
+
+            const expenseTxs = userData.transactions.filter(t => t.type === 'expense');
+            countLbl.textContent = `${expenseTxs.length} record(s) logged`;
+
+            if (expenseTxs.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fa-solid fa-arrow-up-long"></i>
+                        <p>No expense logs recorded. Financial records clean.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            expenseTxs.forEach(t => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <div class="list-item-info">
+                        <span class="list-item-title">${t.note || 'No notes added'}</span>
+                        <span class="list-item-subtitle">${t.category} &bull; ${t.date}</span>
+                    </div>
+                    <div class="list-item-actions">
+                        <span class="list-item-value neon-txt-pink">-${formatCurrency(t.amount)}</span>
+                        <button class="btn btn-secondary btn-icon" onclick="deleteTransaction('${t.id}')">
+                            <i class="fa-solid fa-trash-can" style="color: var(--neon-pink);"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // ==========================================
+        // TAB 4: FINANCIAL GOALS LOGIC
+        // ==========================================
+        function toggleAutoAllocInput(checkbox) {
+            const container = document.getElementById('autoAllocatePctContainer');
+            if (checkbox.checked) {
+                container.style.display = 'block';
+                document.getElementById('goalAutoAllocatePct').required = true;
+            } else {
+                container.style.display = 'none';
+                document.getElementById('goalAutoAllocatePct').required = false;
+            }
+        }
+
+        function openNewGoalModal() {
+            document.getElementById('goalForm').reset();
+            const threeMonthsOut = new Date();
+            threeMonthsOut.setMonth(threeMonthsOut.getMonth() + 3);
+            document.getElementById('goalDate').value = threeMonthsOut.toISOString().split('T')[0];
+            
+            toggleAutoAllocInput(document.getElementById('goalAutoAllocate'));
+            openModal('goalModal');
+        }
+
+        async function createGoal(e) {
+            e.preventDefault();
+            const name = document.getElementById('goalName').value.trim();
+            const targetAmount = parseFloat(document.getElementById('goalTargetAmount').value);
+            const savedAmount = parseFloat(document.getElementById('goalSavedAmount').value) || 0;
+            const date = document.getElementById('goalDate').value;
+            const isAutoAllocated = document.getElementById('goalAutoAllocate').checked;
+            const rawPct = document.getElementById('goalAutoAllocatePct').value;
+            
+            const allocatedPct = isAutoAllocated ? parseInt(rawPct) : 0;
+
+            if (!name || isNaN(targetAmount) || targetAmount <= 0) return;
+            if (isAutoAllocated && (isNaN(allocatedPct) || allocatedPct < 1 || allocatedPct > 100)) {
+                showToast("Auto-allocation percentage must be a valid integer between 1 and 100.", "error");
+                return;
+            }
+
+            if (isAutoAllocated) {
+                const currentPctTotal = userData.goals.filter(g => !g.isArchived && g.isAutoAllocated).reduce((sum, g) => sum + g.allocatedPercentage, 0);
+                if (currentPctTotal + allocatedPct > 100) {
+                    showToast(`Warning: Adding this goal sets total auto-allocation to ${(currentPctTotal + allocatedPct)}%, exceeding limit.`, "info");
+                }
+            }
+
+            // Check if initial savings exceeds available liquid cash
+            const bal = calculateBalanceCalculations();
+            if (savedAmount > bal.netBalance) {
+                showToast(`Error: Initial savings ($${savedAmount}) cannot exceed Available Cash ($${bal.netBalance.toFixed(2)}).`, "error");
+                return;
+            }
+
+            const goal = {
+                id: 'goal_' + Date.now(),
+                name: name,
+                targetAmount: targetAmount,
+                savedAmount: savedAmount,
+                targetDate: date,
+                isAutoAllocated: isAutoAllocated,
+                allocatedPercentage: allocatedPct,
+                isArchived: false,
+                createdAt: new Date().toISOString().split('T')[0]
+            };
+
+            userData.goals.push(goal);
+            await saveUserData();
+            closeModal('goalModal');
+            
+            refreshDashboardCounters();
+            renderGoalsList();
+            renderCharts();
+            
+            showToast(`Financial target "${name}" activated successfully.`, 'success');
+        }
+
+        function renderGoalsList() {
+            const activeList = document.getElementById('activeGoalsList');
+            const archivedList = document.getElementById('archivedGoalsList');
+
+            activeList.innerHTML = '';
+            archivedList.innerHTML = '';
+
+            const activeGoals = userData.goals.filter(g => !g.isArchived);
+            const archivedGoals = userData.goals.filter(g => g.isArchived);
+
+            // Render Active
+            if (activeGoals.length === 0) {
+                activeList.innerHTML = `
+                    <div class="glass-card empty-state" style="grid-column: 1 / -1;">
+                        <i class="fa-solid fa-bullseye"></i>
+                        <p>No active financial targets set. Push forward by creating a goal.</p>
+                    </div>
+                `;
+            } else {
+                activeGoals.forEach(g => {
+                    const card = createGoalCardElement(g);
+                    activeList.appendChild(card);
+                });
+            }
+
+            // Render Archived
+            if (archivedGoals.length === 0) {
+                archivedList.innerHTML = `
+                    <div class="glass-card empty-state" style="grid-column: 1 / -1; padding: 20px;">
+                        <p style="font-size:0.85rem;">Archive register empty.</p>
+                    </div>
+                `;
+            } else {
+                archivedGoals.forEach(g => {
+                    const card = createGoalCardElement(g);
+                    archivedList.appendChild(card);
+                });
+            }
+        }
+
+        function createGoalCardElement(g) {
+            const pct = Math.min(Math.round((g.savedAmount / g.targetAmount) * 100), 100);
+            
+            const date1 = new Date();
+            const date2 = new Date(g.targetDate);
+            const diffTime = date2 - date1;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            let dateText = "";
+            let dailySavingsVal = "$0.00";
+            
+            if (diffDays > 0) {
+                dateText = `${diffDays} day(s) remaining (Target: ${g.targetDate})`;
+                const remAmount = Math.max(g.targetAmount - g.savedAmount, 0);
+                dailySavingsVal = formatCurrency(remAmount / diffDays);
+            } else if (diffDays === 0) {
+                dateText = "Ends today!";
+                const remAmount = Math.max(g.targetAmount - g.savedAmount, 0);
+                dailySavingsVal = formatCurrency(remAmount);
+            } else {
+                dateText = `Ended ${Math.abs(diffDays)} day(s) ago (Expired: ${g.targetDate})`;
+                dailySavingsVal = "N/A";
+            }
+
+            const card = document.createElement('div');
+            card.className = `glass-card goal-card ${g.isArchived ? '' : 'hover-glow-violet'}`;
+            
+            const autoAllocBadge = g.isAutoAllocated ? `<span class="badge badge-income" style="margin-left:8px; border-color:rgba(161, 44, 255, 0.4); color:var(--neon-violet); background:rgba(161,44,255,0.05)">Auto: ${g.allocatedPercentage}%</span>` : "";
+
+            let buttons = "";
+            if (!g.isArchived) {
+                buttons = `
+                    <button class="btn btn-secondary btn-icon" onclick="openAddSavingsModal('${g.id}', '${g.name}')" title="Deposit Savings">
+                        <i class="fa-solid fa-plus"></i> Add Fund
+                    </button>
+                    <button class="btn btn-success btn-icon" onclick="archiveGoal('${g.id}', true)" title="Archive Goal" ${pct >= 100 ? '' : 'style="opacity: 0.5;"'}>
+                        <i class="fa-solid fa-box-archive"></i> Archive
+                    </button>
+                    <button class="btn btn-danger btn-icon" onclick="deleteGoal('${g.id}')" title="Delete Goal">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+            } else {
+                buttons = `
+                    <button class="btn btn-secondary btn-icon" onclick="archiveGoal('${g.id}', false)">
+                        <i class="fa-solid fa-box-open"></i> Restore Active
+                    </button>
+                    <button class="btn btn-danger btn-icon" onclick="deleteGoal('${g.id}')">
+                        <i class="fa-solid fa-trash-can"></i> Destroy
+                    </button>
+                `;
+            }
+
+            card.innerHTML = `
+                <div class="goal-header">
+                    <div>
+                        <div class="goal-title">${g.name} ${autoAllocBadge}</div>
+                        <div class="goal-dates">${dateText}</div>
+                    </div>
+                    <span class="badge ${pct >= 100 ? 'badge-income' : 'badge-expense'}" style="background:rgba(255,255,255,0.02)">${pct}%</span>
+                </div>
+                
+                <div class="goal-progress-section">
+                    <div class="goal-progress-numbers">
+                        <span>Saved: ${formatCurrency(g.savedAmount)}</span>
+                        <span>Goal: ${formatCurrency(g.targetAmount)}</span>
+                    </div>
+                    <div class="goal-progress-bar-bg">
+                        <div class="goal-progress-bar-fill" style="width: ${pct}%;"></div>
+                    </div>
+                </div>
+
+                <div class="goal-metrics">
+                    <div>
+                        <div class="goal-metric-label">Daily Save Needed</div>
+                        <div class="goal-metric-value">${dailySavingsVal}</div>
+                    </div>
+                    <div>
+                        <div class="goal-metric-label">Created on</div>
+                        <div class="goal-metric-value" style="font-family: inherit;">${g.createdAt}</div>
+                    </div>
+                </div>
+
+                <div class="goal-actions">
+                    ${buttons}
+                </div>
+            `;
+            return card;
+        }
+
+        function openAddSavingsModal(id, name) {
+            document.getElementById('manualSavingsGoalId').value = id;
+            document.getElementById('manualSavingsGoalName').value = name;
+            document.getElementById('manualSavingsAmount').value = '';
+            openModal('addSavingsModal');
+        }
+
+        async function saveManualGoalSavings(e) {
+            e.preventDefault();
+            const id = document.getElementById('manualSavingsGoalId').value;
+            const amount = parseFloat(document.getElementById('manualSavingsAmount').value);
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            const bal = calculateBalanceCalculations();
+            if (amount > bal.netBalance) {
+                showToast(`Error: Deficit cash flow. You only have $${bal.netBalance.toFixed(2)} available.`, "error");
+                return;
+            }
+
+            const goal = userData.goals.find(g => g.id === id);
+            if (goal) {
+                const spaceLeft = goal.targetAmount - goal.savedAmount;
+                const actualToSave = Math.min(amount, spaceLeft);
+                
+                goal.savedAmount = Number((Number(goal.savedAmount) + Number(actualToSave)).toFixed(2));
+                await saveUserData();
+                closeModal('addSavingsModal');
+                
+                refreshDashboardCounters();
+                renderGoalsList();
+                renderCharts();
+                
+                showToast(`Saved $${actualToSave.toFixed(2)} towards "${goal.name}".`, 'success');
+            }
+        }
+
+        async function archiveGoal(id, shouldArchive) {
+            const goal = userData.goals.find(g => g.id === id);
+            if (goal) {
+                goal.isArchived = shouldArchive;
+                await saveUserData();
+                refreshDashboardCounters();
+                renderGoalsList();
+                renderCharts();
+                showToast(`Goal target successfully ${shouldArchive ? "archived" : "restored"}.`, 'info');
+            }
+        }
+
+        async function deleteGoal(id) {
+            if (confirm("Delete this financial target permanently? Saved balances credited to this goal will be released back to liquid available balance.")) {
+                userData.goals = userData.goals.filter(g => g.id !== id);
+                await saveUserData();
+                refreshDashboardCounters();
+                renderGoalsList();
+                renderCharts();
+                showToast("Goal target deleted.", "info");
+            }
+        }
+
+        // ==========================================
+        // TAB 3: ANALYTICS & CHARTS
+        // ==========================================
+        function renderCharts() {
+            if (!currentUser || document.getElementById('panel-tab-3').offsetParent === null) {
+                return;
+            }
+
+            const timelineData = {};
+            const categoryData = {};
+            const channelData = {};
+
+            const sortedTransactions = [...userData.transactions].sort((a,b) => new Date(a.date) - new Date(b.date));
+
+            let rollingNet = 0;
+            
+            sortedTransactions.forEach(t => {
+                const dateKey = t.date;
+                const amt = Number(t.amount);
+                
+                if (t.type === 'income') {
+                    rollingNet += amt;
+                    channelData[t.source] = (channelData[t.source] || 0) + amt;
+                } else {
+                    rollingNet -= amt;
+                    categoryData[t.category] = (categoryData[t.category] || 0) + amt;
+                }
+
+                timelineData[dateKey] = rollingNet;
+            });
+
+            // 1. Trend Line Chart
+            const trendLabels = Object.keys(timelineData);
+            const trendValues = Object.values(timelineData);
+
+            if(trendChartInstance) trendChartInstance.destroy();
+            
+            const ctxTrend = document.getElementById('cashflowTrendChart').getContext('2d');
+            trendChartInstance = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: trendLabels.length ? trendLabels : ['No Logs'],
+                    datasets: [{
+                        label: 'Rolling net liquidity ($)',
+                        data: trendValues.length ? trendValues : [0],
+                        borderColor: '#00f0ff',
+                        backgroundColor: 'rgba(0, 240, 255, 0.05)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2,
+                        pointBackgroundColor: '#00f0ff',
+                        pointBorderColor: 'rgba(255,255,255,0.2)',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#00f0ff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#8e9bb3', font: { family: 'Outfit' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#8e9bb3', font: { family: 'Outfit' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. Expense Category Chart
+            const catLabels = Object.keys(categoryData);
+            const catValues = Object.values(categoryData);
+
+            if(categoryChartInstance) categoryChartInstance.destroy();
+            
+            const ctxCat = document.getElementById('expenseCategoryChart').getContext('2d');
+            categoryChartInstance = new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels.length ? catLabels : ['None'],
+                    datasets: [{
+                        data: catValues.length ? catValues : [1],
+                        backgroundColor: [
+                            '#ff007f', '#a12cff', '#00f0ff', '#ffe600', '#39ff14', 
+                            '#ff5500', '#00ffaa', '#ffaa00', '#aa00ff'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#0b0d12'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#f1f3f9', font: { family: 'Outfit' } }
+                        }
+                    }
+                }
+            });
+
+            // 3. Income Channel Chart
+            const chLabels = Object.keys(channelData);
+            const chValues = Object.values(channelData);
+
+            if(channelChartInstance) channelChartInstance.destroy();
+
+            const ctxCh = document.getElementById('incomeChannelChart').getContext('2d');
+            channelChartInstance = new Chart(ctxCh, {
+                type: 'doughnut',
+                data: {
+                    labels: chLabels.length ? chLabels : ['None'],
+                    datasets: [{
+                        data: chValues.length ? chValues : [1],
+                        backgroundColor: [
+                            '#39ff14', '#00f0ff', '#ffe600', '#a12cff', '#ff007f',
+                            '#00ffaa', '#aaff00', '#55ff00'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#0b0d12'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#f1f3f9', font: { family: 'Outfit' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // CSV Exporter
+        function exportDataToCSV() {
+            if (!userData.transactions || userData.transactions.length === 0) {
+                showToast("No transaction registers recorded to export.", "error");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "TransactionID,Type,Amount,Category_Source,Date,Notes\r\n";
+
+            userData.transactions.forEach(t => {
+                const categorySource = t.type === 'income' ? t.source : t.category;
+                const cleanNote = (t.note || '').replace(/"/g, '""');
+                csvContent += `"${t.id}","${t.type}",${t.amount},"${categorySource}","${t.date}","${cleanNote}"\r\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `AuraFinance_Transactions_${currentUser}_2026.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("CSV report generated successfully.", "success");
+        }
+
+        // ==========================================
+        // DATA IMPORT/EXPORT (LOCAL JSON) & MODALS
+        // ==========================================
+        function openModal(id) {
+            if (id === 'backupModal') {
+                if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                    showToast("Access Denied: Administrative authority required.", "error");
+                    return;
+                }
+            }
+            document.getElementById(id).classList.add('show');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        function openBackupModal() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied: Administrative authority required.", "error");
+                return;
+            }
+            openModal('backupModal');
+            document.getElementById('profileDropdown').classList.remove('show');
+        }
+
+        // Local Export
+        function exportDataJSON() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied.", "error");
+                return;
+            }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(userData, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `AuraFinance_VaultBackup_${currentUser}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+            showToast("Local backup exported.", "success");
+        }
+
+        function triggerFileInput() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied.", "error");
+                return;
+            }
+            document.getElementById('importFileInput').click();
+        }
+
+        // Local Import
+        async function importDataJSON(e) {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied.", "error");
+                return;
+            }
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (Array.isArray(parsed.transactions) && Array.isArray(parsed.goals)) {
+                        userData = parsed;
+                        await saveUserData();
+                        
+                        populateSelects();
+                        refreshDashboardCounters();
+                        renderIncomeSourcesList();
+                        renderExpenseCategoriesList();
+                        renderIncomeTransactionsList();
+                        renderExpenseTransactionsList();
+                        renderGoalsList();
+                        renderCharts();
+
+                        showToast("Aura Vault database recovered successfully!", "success");
+                        closeModal('backupModal');
+                    } else {
+                        showToast("Invalid JSON format structure. Import aborted.", "error");
+                    }
+                } catch(err) {
+                    showToast("Fail to read backup file code structure.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // GOOGLE DRIVE CLOUD SYNC & BACKUPS
+        // ==========================================
+        let tokenClient;
+        let accessToken = null;
+
+        function updateGDriveUI() {
+            const isConnected = accessToken !== null;
+            document.getElementById('btnBackupGDrive').disabled = !isConnected;
+            document.getElementById('btnRestoreGDrive').disabled = !isConnected;
+            
+            const status = document.getElementById('gdriveStatus');
+            if (isConnected) {
+                status.innerHTML = `<span style="color: var(--neon-green)">Status: Connected to Cloud Drive</span>`;
+                document.getElementById('btnConnectGDrive').innerHTML = `<i class="fa-solid fa-plug"></i> Refresh Cloud Auth`;
+            } else {
+                status.innerHTML = `Status: Not Linked to Cloud`;
+                document.getElementById('btnConnectGDrive').innerHTML = `<i class="fab fa-google"></i> Connect Google Account`;
+            }
+        }
+
+        function saveCustomClientId() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') return;
+            const customId = document.getElementById('gdriveClientId').value.trim();
+            if (customId) {
+                localStorage.setItem(`aura_client_id_${currentUser.toLowerCase()}`, customId);
+            } else {
+                localStorage.removeItem(`aura_client_id_${currentUser.toLowerCase()}`);
+            }
+        }
+
+        function connectGoogleDrive() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied.", "error");
+                return;
+            }
+            saveCustomClientId();
+            
+            let clientId = document.getElementById('gdriveClientId').value.trim();
+            if (!clientId) {
+                showToast("Please configure a valid Google Client ID.", "error");
+                return;
+            }
+
+            try {
+                tokenClient = google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    callback: (response) => {
+                        if (response.error !== undefined) {
+                            showToast("Authentication Error: " + response.error, "error");
+                            return;
+                        }
+                        accessToken = response.access_token;
+                        updateGDriveUI();
+                        showToast("Successfully connected to Google Drive!", "success");
+                    },
+                });
+
+                tokenClient.requestAccessToken({ prompt: 'consent' });
+            } catch(e) {
+                showToast("Google Client initialization failed.", "error");
+            }
+        }
+
+        async function backupToGDrive() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied.", "error");
+                return;
+            }
+            if (!accessToken) {
+                showToast("Auth session expired. Reconnect Google Drive.", "error");
+                return;
+            }
+
+            try {
+                let fileId = await findBackupFileOnGDrive();
+                
+                const fileMetadata = {
+                    name: 'AuraFinance_Backup.json',
+                    mimeType: 'application/json'
+                };
+                
+                const fileData = JSON.stringify(userData, null, 2);
+                
+                let url = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+                let method = 'POST';
+                
+                if (fileId) {
+                    url = `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`;
+                    method = 'PATCH';
+                }
+
+                const boundary = 'foo_bar_boundary';
+                const delimiter = `\r\n--${boundary}\r\n`;
+                const close_delim = `\r\n--${boundary}--`;
+                
+                const multipartRequestBody =
+                    delimiter +
+                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                    JSON.stringify(fileMetadata) +
+                    delimiter +
+                    'Content-Type: application/json\r\n\r\n' +
+                    fileData +
+                    close_delim;
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: new Headers({
+                        'Authorization': 'Bearer ' + accessToken,
+                        'Content-Type': 'multipart/related; boundary=' + boundary
+                    }),
+                    body: multipartRequestBody
+                });
+
+                if (response.ok) {
+                    showToast("Aura Vault database backed up to Google Drive!", "success");
+                } else {
+                    const err = await response.json();
+                    showToast("Sync failed: " + err.error.message, "error");
+                }
+            } catch (err) {
+                showToast("Network sync failed.", "error");
+            }
+        }
+
+        async function restoreFromGDrive() {
+            if (!currentUser || currentUser.toLowerCase() !== 'danuka') {
+                showToast("Access Denied.", "error");
+                return;
+            }
+            if (!accessToken) {
+                showToast("Auth session expired. Reconnect Google Drive.", "error");
+                return;
+            }
+
+            try {
+                let fileId = await findBackupFileOnGDrive();
+                if (!fileId) {
+                    showToast("No backup file 'AuraFinance_Backup.json' found on Drive.", "error");
+                    return;
+                }
+
+                const response = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+                    method: 'GET',
+                    headers: new Headers({
+                        'Authorization': 'Bearer ' + accessToken
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (Array.isArray(data.transactions) && Array.isArray(data.goals)) {
+                        userData = data;
+                        await saveUserData();
+                        
+                        populateSelects();
+                        refreshDashboardCounters();
+                        renderIncomeSourcesList();
+                        renderExpenseCategoriesList();
+                        renderIncomeTransactionsList();
+                        renderExpenseTransactionsList();
+                        renderGoalsList();
+                        renderCharts();
+
+                        showToast("Aura Vault database restored from Drive successfully!", "success");
+                        closeModal('backupModal');
+                    } else {
+                        showToast("Incompatible backup structure.", "error");
+                    }
+                } else {
+                    showToast("Failed to retrieve file from Drive.", "error");
+                }
+            } catch(e) {
+                showToast("Google Drive read failure.", "error");
+            }
+        }
+
+        async function findBackupFileOnGDrive() {
+            const query = encodeURIComponent("name = 'AuraFinance_Backup.json' and trashed = false");
+            const response = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}`, {
+                method: 'GET',
+                headers: new Headers({
+                    'Authorization': 'Bearer ' + accessToken
+                })
+            });
+            
+            if (response.ok) {
+                const result = await response.json();
+                if (result.files && result.files.length > 0) {
+                    return result.files[0].id;
+                }
+            }
+            return null;
+        }
+
+        // Expose functions to global window namespace to allow standard HTML onclick invocation
+        window.switchTab = switchTab;
+        window.switchAuthTab = switchAuthTab;
+        window.handleLogin = handleLogin;
+        window.handleRegister = handleRegister;
+        window.handleLogout = handleLogout;
+        window.addIncomeSource = addIncomeSource;
+        window.removeIncomeSource = removeIncomeSource;
+        window.addIncomeTransaction = addIncomeTransaction;
+        window.deleteTransaction = deleteTransaction;
+        window.addExpenseCategory = addExpenseCategory;
+        window.removeExpenseCategory = removeExpenseCategory;
+        window.addExpenseTransaction = addExpenseTransaction;
+        window.createGoal = createGoal;
+        window.archiveGoal = archiveGoal;
+        window.deleteGoal = deleteGoal;
+        window.openAddSavingsModal = openAddSavingsModal;
+        window.saveManualGoalSavings = saveManualGoalSavings;
+        window.exportDataToCSV = exportDataToCSV;
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.openBackupModal = openBackupModal;
+        window.exportDataJSON = exportDataJSON;
+        window.triggerFileInput = triggerFileInput;
+        window.importDataJSON = importDataJSON;
+        window.connectGoogleDrive = connectGoogleDrive;
+        window.backupToGDrive = backupToGDrive;
+        window.restoreFromGDrive = restoreFromGDrive;
+        window.saveFirebaseConfig = saveFirebaseConfig;
+        window.disconnectFirebase = disconnectFirebase;
+        window.toggleProfileDropdown = toggleProfileDropdown;
+        window.confirmClearData = confirmClearData;
+        window.openNewGoalModal = openNewGoalModal;
+        window.toggleAutoAllocInput = toggleAutoAllocInput;
+
+    </script>
+</body>
+</html>
